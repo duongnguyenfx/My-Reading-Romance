@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Reading Romance — AI Book Discovery &amp; Open-Access Library</title>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+  <style>
+    :root {
+      --bg: #FAF6F0;
+      --surface: #FFFFFF;
+      --surface-soft: #FCF9F7;
+      --primary: #7A2E3B;
+      --primary-dark: #5C202B;
+      --primary-soft: #F3E5E7;
+      --accent: #C59B5F;
+      --green: #2E6F40;
+      --green-soft: #E8F3EC;
+      --blue: #1E56A0;
+      --blue-soft: #E7F0FA;
+      --text: #2B2123;
+      --muted: #6E5D60;
+      --border: #E8DDD8;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding-bottom: 60px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: #FFF;
+      padding: 28px 20px 34px;
+      text-align: center;
+    }
+
+    .pill-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .pill {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+
+    header h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 34px;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      color: #F6E6E8;
+      font-size: 14.5px;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 18px;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--surface);
+      padding: 12px;
+      border-radius: 14px;
+      margin-top: -20px;
+      box-shadow: 0 8px 24px rgba(43, 33, 35, 0.08);
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      flex: 1 1 auto;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+
+    .tab-btn:hover { background: var(--primary-soft); border-color: var(--primary); }
+    .tab-btn.active { background: var(--primary); color: #FFF; border-color: var(--primary); }
+
+    .badge-count {
+      display: inline-block;
+      background: var(--accent);
+      color: #FFF;
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 11.5px;
+      margin-left: 4px;
+    }
+
+    .tab-panel { display: none; margin-top: 22px; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 14px rgba(43, 33, 35, 0.04);
+      margin-bottom: 18px;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-family: Georgia, serif;
+      font-size: 20px;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 9px;
+      padding: 9px 15px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: opacity 0.18s ease, transform 0.12s ease;
+    }
+
+    .btn:hover:not(:disabled) { opacity: 0.9; }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #FFF; }
+    .btn-green { background: var(--green); color: #FFF; }
+    .btn-gold { background: var(--accent); color: #FFF; }
+    .btn-outline { background: #FFF; color: var(--primary); border: 1.5px solid var(--primary); }
+    .btn-soft { background: var(--primary-soft); color: var(--primary); }
+
+    .btn:focus-visible,
+    .tab-btn:focus-visible,
+    .filter-chip:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .filter-group { margin-top: 14px; }
+    .filter-label { font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+    .tag-cloud { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .filter-chip {
+      background: #FFF;
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .filter-chip:hover { border-color: var(--primary); }
+
+    .filter-chip.include {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #FFF;
+      font-weight: 600;
+    }
+
+    .filter-chip.exclude {
+      background: #F4ECEC;
+      border-color: #B88A90;
+      color: #8A5A60;
+      text-decoration: line-through;
+    }
+
+    .book-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 18px;
+      margin-top: 14px;
+    }
+
+    .book-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: box-shadow 0.2s ease;
+    }
+
+    .book-card:hover {
+      box-shadow: 0 6px 18px rgba(43, 33, 35, 0.07);
+    }
+
+    .source-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .badge-gutenberg { background: var(--green-soft); color: var(--green); }
+    .badge-openlib { background: var(--blue-soft); color: var(--blue); }
+    .badge-copyright { background: #FDF3E3; color: #9A6315; }
+
+    .book-title {
+      font-family: Georgia, serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+
+    .book-author { font-size: 13.5px; color: var(--muted); margin-bottom: 8px; }
+    .book-summary { font-size: 13px; color: #4A3E40; margin-bottom: 8px; }
+
+    .mini-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+    .mini-tag {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .mini-tag.cw { background: #FCE8E6; color: #A52A2A; }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      padding-top: 10px;
+      border-top: 1px solid #F1E8E5;
+    }
+
+    .action-row .btn { flex: 1 1 auto; font-size: 12.5px; padding: 8px 10px; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+    }
+
+    textarea, input[type="text"] {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    textarea:focus, input[type="text"]:focus {
+      border-color: var(--primary);
+    }
+
+    video#ocrVideo {
+      width: 100%;
+      max-height: 220px;
+      background: #1C1617;
+      border-radius: 10px;
+      margin-top: 10px;
+      display: none;
+    }
+
+    img#ocrPreview {
+      max-width: 100%;
+      max-height: 200px;
+      border-radius: 10px;
+      margin-top: 10px;
+      display: none;
+      border: 1px solid var(--border);
+    }
+
+    .qr-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      border: 1.5px dashed var(--border);
+      border-radius: 14px;
+      background: var(--surface-soft);
+      margin-top: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: var(--text);
+      color: #FFF;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      display: none;
+      z-index: 999;
+      max-width: 340px;
+    }
+
+    @media (max-width: 600px) {
+      header h1 { font-size: 28px; }
+      .book-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="pill-row">
+      <span class="pill">AI Summary-to-Tag</span>
+      <span class="pill">Real Camera / Image OCR</span>
+      <span class="pill">One-Click Legal Download (EPUB / PDF)</span>
+      <span class="pill">Goodreads Sync &amp; QR Ready</span>
+    </div>
+    <h1>My Reading Romance</h1>
+    <p>Nền tảng khám phá sách theo sắc thái AI, quét bìa sau nhận diện thông minh &amp; tải sách một chạm hợp pháp từ kho mở quốc tế.</p>
+  </header>
+
+  <main class="container">
+    <nav class="tabs" role="tablist" aria-label="Chức năng chính">
+      <button type="button" id="btn-tab1" class="tab-btn active" role="tab" aria-selected="true" data-tab="tab1">1. Lọc sách theo Thẻ AI &amp; Tải 1 chạm</button>
+      <button type="button" id="btn-tab2" class="tab-btn" role="tab" aria-selected="false" data-tab="tab2">2. Quét Ảnh/Camera OCR &amp; Sinh Thẻ AI</button>
+      <button type="button" id="btn-tab3" class="tab-btn" role="tab" aria-selected="false" data-tab="tab3">3. Tra cứu Goodreads &amp; Kho Mở</button>
+      <button type="button" id="btn-tab4" class="tab-btn" role="tab" aria-selected="false" data-tab="tab4">4. Mark for Later <span class="badge-count" id="laterCount">0</span></button>
+      <button type="button" id="btn-tab5" class="tab-btn" role="tab" aria-selected="false" data-tab="tab5">5. Tạo QR Code &amp; Đưa lên Web</button>
+    </nav>
+
+    <!-- TAB 1 -->
+    <section id="tab1" class="tab-panel active" role="tabpanel">
+      <div class="card">
+        <div class="section-header">
+          <div class="section-title">Bộ lọc đa chiều thông minh (Multi-Dimensional AI Tag Filter)</div>
+          <button type="button" class="btn btn-outline" id="resetFiltersBtn">Đặt lại bộ lọc</button>
+        </div>
+        <p style="font-size:13.5px; color:var(--muted);">
+          <strong>Hướng dẫn:</strong> Nhấn <strong>1 lần</strong> vào thẻ để <strong style="color:var(--primary);">Chọn lọc (màu đỏ)</strong>, nhấn <strong>lần 2</strong> để <strong style="text-decoration:line-through;">Loại trừ (gạch ngang)</strong>, nhấn <strong>lần 3</strong> để bỏ chọn.
+        </p>
+
+        <div class="filter-group">
+          <div class="filter-label">Nhịp độ &amp; Sắc thái (Mood &amp; Pacing):</div>
+          <div class="tag-cloud" id="moodTags"></div>
+        </div>
+
+        <div class="filter-group">
+          <div class="filter-label">Mô-típ &amp; Thể loại (Tropes &amp; Genres):</div>
+          <div class="tag-cloud" id="tropeTags"></div>
+        </div>
+
+        <div class="filter-group">
+          <div class="filter-label">Cảnh báo nội dung (Content Warnings):</div>
+          <div class="tag-cloud" id="cwTags"></div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <div style="font-weight:700; color:var(--primary);" id="filterStatusText">Đang hiển thị 6 / 6 đầu sách phù hợp</div>
+        <div style="font-size:12.5px; background:var(--green-soft); color:var(--green); padding:4px 10px; border-radius:8px; font-weight:600;">
+          ✓ Kết nối kho mở hợp pháp: Project Gutenberg &amp; Open Library
+        </div>
+      </div>
+
+      <div class="book-grid" id="catalogGrid"></div>
+    </section>
+
+    <!-- TAB 2 -->
+    <section id="tab2" class="tab-panel" role="tabpanel">
+      <div class="two-col">
+        <div class="card">
+          <div class="section-title" style="margin-bottom:8px;">Bước 1: Quét bìa sau sách in (OCR) hoặc nhập tóm tắt</div>
+          <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">
+            Hỗ trợ nhận diện chữ trên ảnh chụp bìa sách hoặc dán nội dung tóm tắt bằng tiếng Việt &amp; tiếng Anh.
+          </p>
+
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <label class="btn btn-soft" style="cursor:pointer;">
+              🖼️ Tải ảnh bìa sách lên
+              <input type="file" id="ocrFileInput" accept="image/*" style="display:none;" />
+            </label>
+            <button type="button" class="btn btn-outline" id="openCamBtn">📷 Mở Camera quét trực tiếp</button>
+            <button type="button" class="btn btn-primary" id="snapCamBtn" style="display:none;">📸 Chụp &amp; Trích xuất</button>
+          </div>
+
+          <video id="ocrVideo" autoplay playsinline></video>
+          <canvas id="ocrCanvas" style="display:none;"></canvas>
+          <img id="ocrPreview" alt="Xem trước ảnh bìa sách" />
+          <div id="ocrStatusMsg" aria-live="polite" style="font-size:12.5px; color:var(--primary); font-weight:600; margin:8px 0;"></div>
+
+          <div style="font-size:12.5px; color:var(--muted); margin:10px 0 6px;">Hoặc dùng nhanh các đoạn tóm tắt mẫu để thử nghiệm AI:</div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+            <button type="button" class="btn btn-soft sample-btn" data-sample="1" style="font-size:12px; padding:6px 10px;">Mẫu 1: Romance / Kinh điển</button>
+            <button type="button" class="btn btn-soft sample-btn" data-sample="2" style="font-size:12px; padding:6px 10px;">Mẫu 2: Chữa lành / Nhẹ nhàng</button>
+            <button type="button" class="btn btn-soft sample-btn" data-sample="3" style="font-size:12px; padding:6px 10px;">Mẫu 3: Trinh thám / Kịch tính</button>
+          </div>
+
+          <input type="text" id="ocrBookTitle" placeholder="Tên cuốn sách (VD: Pride and Prejudice)..." style="margin-bottom:8px;" />
+          <textarea id="ocrTextInput" rows="5" placeholder="Nội dung trích xuất từ ảnh bìa hoặc đoạn tóm tắt sách sẽ hiện tại đây..."></textarea>
+
+          <button type="button" class="btn btn-primary" id="runAiBtn" style="width:100%; margin-top:10px;">
+            ✨ Phân tích &amp; Sinh thẻ AI ngay
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="section-title" style="margin-bottom:8px;">Bước 2: Kết quả trích xuất từ AI Engine</div>
+          <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">
+            Hệ thống tự động nhận diện Nhịp độ (Pacing), Sắc thái (Mood), Mô-típ (Tropes) và gợi ý link tải hợp pháp.
+          </p>
+          <div id="aiResultBox" style="background:var(--surface-soft); border:1px dashed var(--border); border-radius:12px; padding:18px; color:var(--muted); font-size:13.5px;">
+            Chưa có dữ liệu phân tích. Hãy chọn mẫu ở cột bên trái, tải ảnh bìa hoặc nhập đoạn giới thiệu rồi nhấn <strong>"Phân tích &amp; Sinh thẻ AI ngay"</strong>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3 -->
+    <section id="tab3" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="section-header">
+          <div>
+            <div class="section-title">Kết nối kho dữ liệu Goodreads &amp; Open-Access API</div>
+            <p style="font-size:13.5px; color:var(--muted);">
+              Tra cứu sách toàn cầu, tự động gắn thẻ AI, mở trang Goodreads chính thức và tải thẳng tệp EPUB / PDF hợp pháp.
+            </p>
+          </div>
+          <a href="https://www.goodreads.com" target="_blank" rel="noopener noreferrer" class="btn btn-outline">Mở trang chủ Goodreads ↗</a>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:12px;">
+          <input type="text" id="liveSearchInput" style="flex:1 1 260px;" placeholder="Nhập tên sách tiếng Anh hoặc tiếng Việt (VD: Pride and Prejudice, Sherlock Holmes, Atomic Habits)..." />
+          <button type="button" class="btn btn-primary" id="liveSearchBtn">🔍 Tra cứu &amp; Tải Sách</button>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;" id="quickSearchChips">
+          <button type="button" class="btn btn-soft quick-search-btn" data-query="Pride and Prejudice" style="font-size:12px; padding:5px 10px;">Pride and Prejudice</button>
+          <button type="button" class="btn btn-soft quick-search-btn" data-query="Sherlock Holmes" style="font-size:12px; padding:5px 10px;">Sherlock Holmes</button>
+          <button type="button" class="btn btn-soft quick-search-btn" data-query="Jane Eyre" style="font-size:12px; padding:5px 10px;">Jane Eyre</button>
+          <button type="button" class="btn btn-soft quick-search-btn" data-query="The Great Gatsby" style="font-size:12px; padding:5px 10px;">The Great Gatsby</button>
+          <button type="button" class="btn btn-soft quick-search-btn" data-query="Atomic Habits" style="font-size:12px; padding:5px 10px;">Atomic Habits (Bản quyền)</button>
+        </div>
+      </div>
+
+      <div id="liveSearchStatus" aria-live="polite" style="font-size:13.5px; color:var(--muted); margin-bottom:10px;"></div>
+      <div class="book-grid" id="liveResultsGrid"></div>
+    </section>
+
+    <!-- TAB 4 -->
+    <section id="tab4" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="section-header">
+          <div>
+            <div class="section-title">Danh sách Đánh dấu đọc sau (Mark for Later Shelf)</div>
+            <p style="font-size:13.5px; color:var(--muted);">
+              Nơi lưu trữ các đầu sách bạn đã lọc trên web hoặc quét bìa sau tại nhà sách để đọc sau.
+            </p>
+          </div>
+          <button type="button" class="btn btn-outline" id="clearLaterBtn">🗑️ Xóa toàn bộ danh sách</button>
+        </div>
+        <div class="book-grid" id="laterGrid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5 -->
+    <section id="tab5" class="tab-panel" role="tabpanel">
+      <div class="two-col">
+        <div class="card">
+          <div class="section-title" style="margin-bottom:8px;">Trình tạo QR Code cho Ban Giám khảo quét</div>
+          <p style="font-size:13.5px; color:var(--muted); margin-bottom:12px;">
+            Dán đường link trang web công khai của nhóm vào ô dưới đây để tạo mã QR sắc nét đưa vào Slide thuyết trình:
+          </p>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="qrUrlInput" value="https://my-reading-romance.netlify.app" placeholder="https://my-reading-romance.netlify.app" />
+            <button type="button" class="btn btn-primary" id="genQrBtn">Tạo mã QR</button>
+          </div>
+
+          <div class="qr-box">
+            <div style="font-weight:700; color:var(--primary); margin-bottom:10px;">Mã QR Truy Cập Sản Phẩm Thử Nghiệm</div>
+            <canvas id="qrCanvas" width="210" height="210" style="background:#FFF; padding:8px; border-radius:10px; border:1px solid var(--border);"></canvas>
+            <div id="qrLinkCaption" style="font-size:12px; color:var(--muted); margin:8px 0 12px; word-break:break-all; text-align:center;">https://my-reading-romance.netlify.app</div>
+            <button type="button" class="btn btn-green" id="downloadQrBtn">⬇ Tải ảnh mã QR về máy (.PNG)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title" style="margin-bottom:8px;">Cách đưa trang web lên mạng miễn phí trong 2 phút</div>
+          <p style="font-size:13.5px; color:var(--muted); margin-bottom:12px;">
+            Để mã QR hoạt động trên mọi điện thoại của Ban Giám khảo, nhóm bạn làm theo 1 trong 2 cách miễn phí sau:
+          </p>
+          <h4 style="color:var(--primary); margin-bottom:6px;">Cách 1: Dùng Netlify Drop (Nhanh nhất — 30 giây)</h4>
+          <ol style="padding-left:20px; font-size:13.5px; margin-bottom:14px;">
+            <li>Đổi tên tệp này thành <strong>index.html</strong> và cho vào một thư mục riêng (VD: <code>my-reading-romance</code>).</li>
+            <li>Truy cập <strong>app.netlify.com/drop</strong> trên máy tính và kéo thả thư mục đó vào khung.</li>
+            <li>Netlify cấp ngay link dạng <code>https://ten-du-an.netlify.app</code>.</li>
+            <li>Mở link đó lên, vào <strong>Tab 5</strong> này để tải mã QR thật về!</li>
+          </ol>
+
+          <h4 style="color:var(--primary); margin-bottom:6px;">Cách 2: Dùng GitHub Pages</h4>
+          <ol style="padding-left:20px; font-size:13.5px;">
+            <li>Tạo một Repository công khai (Public) trên <strong>github.com</strong> tên là <code>my-reading-romance</code>.</li>
+            <li>Tải tệp <strong>index.html</strong> lên Repository đó.</li>
+            <li>Vào <strong>Settings → Pages → Branch: main → Save</strong> để nhận link công khai.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toastBox" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* ===================== DATA ===================== */
+      const BOOKS_DB = [
+        {
+          id: "b1",
+          title: "Pride and Prejudice",
+          author: "Jane Austen",
+          lang: "English • Văn học kinh điển",
+          sourceType: "gutenberg",
+          sourceLabel: "Project Gutenberg • Miễn phí",
+          summary: "Câu chuyện tình yêu vượt qua định kiến tầng lớp giữa Elizabeth Bennet và ngài Darcy tại nước Anh thế kỷ 19.",
+          moods: ["Lãng mạn nhẹ nhàng", "Hóm hỉnh", "Nhịp độ vừa phải"],
+          tropes: ["Enemies to Lovers", "Classic Romance", "Slow Burn"],
+          warnings: ["Không có cảnh bạo lực"],
+          epubUrl: "https://www.gutenberg.org/ebooks/1342.epub.images",
+          readUrl: "https://www.gutenberg.org/files/1342/1342-h/1342-h.htm",
+          goodreadsUrl: "https://www.goodreads.com/book/show/1885.Pride_and_Prejudice"
+        },
+        {
+          id: "b2",
+          title: "The Adventures of Sherlock Holmes",
+          author: "Arthur Conan Doyle",
+          lang: "English • Trinh thám kinh điển",
+          sourceType: "gutenberg",
+          sourceLabel: "Project Gutenberg • Miễn phí",
+          summary: "12 vụ án bí ẩn kinh điển được phá giải bởi thám tử lừng danh Sherlock Holmes và bác sĩ Watson tại London.",
+          moods: ["Kịch tính", "Thông minh", "Nhịp độ nhanh"],
+          tropes: ["Detective & Mystery", "Classic"],
+          warnings: ["Yếu tố tội phạm cổ điển"],
+          epubUrl: "https://www.gutenberg.org/ebooks/1661.epub.images",
+          readUrl: "https://www.gutenberg.org/files/1661/1661-h/1661-h.htm",
+          goodreadsUrl: "https://www.goodreads.com/book/show/3590.The_Adventures_of_Sherlock_Holmes"
+        },
+        {
+          id: "b3",
+          title: "Jane Eyre",
+          author: "Charlotte Brontë",
+          lang: "English • Tiểu thuyết Gothic",
+          sourceType: "gutenberg",
+          sourceLabel: "Project Gutenberg • Miễn phí",
+          summary: "Hành trình trưởng thành đầy nghị lực của cô gia sư Jane Eyre tại lâu đài Thornfield bí ẩn.",
+          moods: ["Sâu lắng", "Cảm xúc mạnh", "Nhịp độ vừa phải"],
+          tropes: ["Classic Romance", "Slow Burn"],
+          warnings: ["Tâm lý nặng nề"],
+          epubUrl: "https://www.gutenberg.org/ebooks/1260.epub.images",
+          readUrl: "https://www.gutenberg.org/files/1260/1260-h/1260-h.htm",
+          goodreadsUrl: "https://www.goodreads.com/book/show/10210.Jane_Eyre"
+        },
+        {
+          id: "b4",
+          title: "The Little Prince (Hoàng Tử Bé)",
+          author: "Antoine de Saint-Exupéry",
+          lang: "French / English • Kho lưu trữ mở",
+          sourceType: "openlib",
+          sourceLabel: "Open Library • Public Domain",
+          summary: "Cuộc gặp gỡ kỳ diệu giữa chàng phi công mắc kẹt trên sa mạc Sahara và cậu bé đến từ tiểu hành tinh B-612.",
+          moods: ["Chữa lành", "Nhẹ nhàng", "Sâu lắng"],
+          tropes: ["Healing & Slice of Life", "Classic"],
+          warnings: ["Không có cảnh bạo lực"],
+          pdfUrl: "https://archive.org/details/TheLittlePrince-English",
+          readUrl: "https://openlibrary.org/works/OL2670671W",
+          goodreadsUrl: "https://www.goodreads.com/book/show/157993.The_Little_Prince"
+        },
+        {
+          id: "b5",
+          title: "The Great Gatsby",
+          author: "F. Scott Fitzgerald",
+          lang: "English • Văn học Mỹ",
+          sourceType: "gutenberg",
+          sourceLabel: "Project Gutenberg • Miễn phí",
+          summary: "Bức tranh phù hoa về giới thượng lưu New York thập niên 1920 và mối tình si của triệu phú bí ẩn Jay Gatsby.",
+          moods: ["Sâu lắng", "Kịch tính"],
+          tropes: ["Second Chance", "Classic Romance"],
+          warnings: ["Tâm lý nặng nề"],
+          epubUrl: "https://www.gutenberg.org/ebooks/64317.epub.images",
+          readUrl: "https://www.gutenberg.org/files/64317/64317-h/64317-h.htm",
+          goodreadsUrl: "https://www.goodreads.com/book/show/4671.The_Great_Gatsby"
+        },
+        {
+          id: "b6",
+          title: "Atomic Habits (Thay Đổi Tí Hon Hiệu Quả Bất Ngờ)",
+          author: "James Clear",
+          lang: "English / Vietnamese • Sách bản quyền",
+          sourceType: "copyright",
+          sourceLabel: "Sách Bản Quyền • Bảo hộ",
+          summary: "Phương pháp khoa học giúp xây dựng thói quen tích cực và loại bỏ thói quen xấu thông qua những cải tiến 1% mỗi ngày.",
+          moods: ["Chữa lành", "Nhịp độ nhanh"],
+          tropes: ["Self-Growth"],
+          warnings: ["Không có cảnh bạo lực"],
+          sampleUrl: "https://www.google.com/search?tbm=bks&q=Atomic+Habits+James+Clear",
+          buyUrl: "https://www.fahasa.com/catalogsearch/result/?q=Atomic+Habits",
+          goodreadsUrl: "https://www.goodreads.com/book/show/40121378-atomic-habits"
+        }
+      ];
+
+      const ALL_MOODS = ["Lãng mạn nhẹ nhàng", "Chữa lành", "Kịch tính", "Sâu lắng", "Hóm hỉnh", "Nhịp độ nhanh", "Nhịp độ vừa phải"];
+      const ALL_TROPES = ["Enemies to Lovers", "Slow Burn", "Classic Romance", "Detective & Mystery", "Healing & Slice of Life", "Second Chance", "Self-Growth"];
+      const ALL_WARNINGS = ["Không có cảnh bạo lực", "Tâm lý nặng nề", "Yếu tố tội phạm cổ điển"];
+
+      const SAMPLES = {
+        1: {
+          title: "Pride and Prejudice",
+          text: "Elizabeth Bennet meets the proud and wealthy Mr. Darcy. Despite initial misunderstandings and class prejudice, a slow burn romance blossoms between them in Regency England."
+        },
+        2: {
+          title: "The Little Prince",
+          text: "Một câu chuyện chữa lành nhẹ nhàng và sâu lắng về tình bạn, tình yêu và ý nghĩa cuộc sống qua góc nhìn trong trẻo của Hoàng Tử Bé giữa sa mạc."
+        },
+        3: {
+          title: "The Adventures of Sherlock Holmes",
+          text: "Những vụ án bí ẩn, kịch tính với nhịp độ nhanh tại London được phá giải bằng tư duy suy luận sắc bén của thám tử Sherlock Holmes."
+        }
+      };
+
+      const STORAGE_KEY = "mrr_saved_books";
+
+      /* ===================== STATE ===================== */
+      const state = {
+        tagStates: {},
+        filteredCatalog: [...BOOKS_DB],
+        currentLiveBooks: [],
+        savedBooks: loadSavedBooks(),
+        lastScannedBook: null,
+        cameraStream: null,
+        previewObjectUrl: null,
+        searchController: null,
+        toastTimer: null
+      };
+
+      /* ===================== DOM HELPERS ===================== */
+      const $ = (id) => document.getElementById(id);
+
+      function loadSavedBooks() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function persistSavedBooks() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.savedBooks));
+        } catch { /* ignore quota errors */ }
+        $("laterCount").textContent = state.savedBooks.length;
+      }
+
+      function showToast(msg) {
+        const el = $("toastBox");
+        el.textContent = msg;
+        el.style.display = "block";
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => {
+          el.style.display = "none";
+        }, 3000);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function safeUrl(url) {
+        try {
+          const u = new URL(url);
+          return (u.protocol === "https:" || u.protocol === "http:") ? u.href : "#";
+        } catch {
+          return "#";
+        }
+      }
+
+      /* ===================== TABS ===================== */
+      function switchTab(tabId) {
+        if (tabId !== "tab2") stopCamera();
+
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+          const isActive = btn.dataset.tab === tabId;
+          btn.classList.toggle("active", isActive);
+          btn.setAttribute("aria-selected", String(isActive));
+        });
+
+        document.querySelectorAll(".tab-panel").forEach((panel) => {
+          panel.classList.toggle("active", panel.id === tabId);
+        });
+
+        if (tabId === "tab4") renderLaterShelf();
+      }
+
+      /* ===================== TAB 1: FILTER & CATALOG ===================== */
+      function renderFilterChips() {
+        const buildGroup = (containerId, tags) => {
+          $(containerId).innerHTML = tags.map((tag) => {
+            const st = state.tagStates[tag] || 0;
+            const cls = st === 1 ? "filter-chip include" : st === 2 ? "filter-chip exclude" : "filter-chip";
+            const prefix = st === 1 ? "✓ " : st === 2 ? "✕ " : "";
+            return `<button type="button" class="${cls}" data-tag="${escapeHtml(tag)}">${escapeHtml(prefix + tag)}</button>`;
+          }).join("");
+        };
+        buildGroup("moodTags", ALL_MOODS);
+        buildGroup("tropeTags", ALL_TROPES);
+        buildGroup("cwTags", ALL_WARNINGS);
+      }
+
+      function applyFilters() {
+        const includes = [];
+        const excludes = [];
+        for (const [tag, status] of Object.entries(state.tagStates)) {
+          if (status === 1) includes.push(tag);
+          else if (status === 2) excludes.push(tag);
+        }
+
+        state.filteredCatalog = BOOKS_DB.filter((book) => {
+          const allTags = new Set([...book.moods, ...book.tropes, ...book.warnings]);
+          return includes.every((t) => allTags.has(t)) && excludes.every((t) => !allTags.has(t));
+        });
+
+        $("filterStatusText").textContent =
+          `Đang hiển thị ${state.filteredCatalog.length} / ${BOOKS_DB.length} đầu sách phù hợp`;
+        renderBookGrid(state.filteredCatalog, "catalogGrid", "catalog");
+      }
+
+      function renderBookGrid(books, gridId, listName) {
+        const grid = $(gridId);
+        if (!books || books.length === 0) {
+          grid.innerHTML = `<div class="card" style="grid-column:1/-1; text-align:center; color:var(--muted);">Không có cuốn sách nào khớp với bộ lọc hiện tại.</div>`;
+          return;
+        }
+
+        const savedTitles = new Set(state.savedBooks.map((b) => b.title));
+
+        grid.innerHTML = books.map((book, idx) => {
+          const isSaved = savedTitles.has(book.title);
+          const badgeClass = book.sourceType === "gutenberg" ? "badge-gutenberg"
+                           : book.sourceType === "openlib" ? "badge-openlib"
+                           : "badge-copyright";
+
+          let dlBtns = "";
+          if (book.sourceType === "gutenberg") {
+            dlBtns = `
+              <a class="btn btn-primary" href="${safeUrl(book.epubUrl)}" target="_blank" rel="noopener noreferrer">⬇ Tải EPUB</a>
+              <a class="btn btn-outline" href="${safeUrl(book.readUrl)}" target="_blank" rel="noopener noreferrer">📖 Đọc Full</a>`;
+          } else if (book.sourceType === "openlib") {
+            dlBtns = `
+              <a class="btn btn-green" href="${safeUrl(book.pdfUrl)}" target="_blank" rel="noopener noreferrer">⬇ Tải PDF</a>
+              <a class="btn btn-outline" href="${safeUrl(book.readUrl)}" target="_blank" rel="noopener noreferrer">📖 Kho lưu trữ</a>`;
+          } else {
+            dlBtns = `
+              <a class="btn btn-outline" href="${safeUrl(book.sampleUrl)}" target="_blank" rel="noopener noreferrer">📄 Đọc thử</a>
+              <a class="btn btn-gold" href="${safeUrl(book.buyUrl)}" target="_blank" rel="noopener noreferrer">🛒 Mua bản quyền</a>`;
+          }
+
+          const tagsHtml = [
+            ...(book.moods || []).map((t) => `<span class="mini-tag">${escapeHtml(t)}</span>`),
+            ...(book.tropes || []).map((t) => `<span class="mini-tag">${escapeHtml(t)}</span>`),
+            ...(book.warnings || []).map((t) => `<span class="mini-tag cw">${escapeHtml(t)}</span>`)
+          ].join("");
+
+          return `
+            <article class="book-card">
+              <div>
+                <span class="source-badge ${badgeClass}">${escapeHtml(book.sourceLabel)}</span>
+                <div class="book-title">${escapeHtml(book.title)}</div>
+                <div class="book-author">${escapeHtml(book.author)}${book.lang ? " • " + escapeHtml(book.lang) : ""}</div>
+                <div class="book-summary">${escapeHtml(book.summary || "")}</div>
+                <div class="mini-tags">${tagsHtml}</div>
+              </div>
+              <div class="action-row">
+                ${dlBtns}
+                <a class="btn btn-soft" href="${safeUrl(book.goodreadsUrl)}" target="_blank" rel="noopener noreferrer">Goodreads ↗</a>
+                <button type="button" class="btn btn-soft save-book-btn" data-list="${listName}" data-index="${idx}">
+                  ${isSaved ? "✓ Đã lưu" : "🔖 Đọc sau"}
+                </button>
+              </div>
+            </article>`;
+        }).join("");
+      }
+
+      /* ===================== AI TAGGING ENGINE ===================== */
+      function analyzeBookText(title, rawText) {
+        const text = `${rawText || ""} ${title || ""}`.toLowerCase();
+        const moods = new Set();
+        const tropes = new Set();
+        const warnings = new Set();
+
+        const rules = [
+          { re: /(romance|tình yêu|lãng mạn|darcy|love|heart|eyre|gatsby|slow burn)/, moods: ["Lãng mạn nhẹ nhàng"], tropes: ["Classic Romance", "Slow Burn"] },
+          { re: /(enemies|định kiến|prejudice|misunderstanding|rival)/, moods: ["Hóm hỉnh"], tropes: ["Enemies to Lovers"] },
+          { re: /(chữa lành|hoàng tử|nhẹ nhàng|prince|healing|slice of life|bình yên|tình bạn)/, moods: ["Chữa lành", "Sâu lắng"], tropes: ["Healing & Slice of Life"] },
+          { re: /(sherlock|vụ án|trinh thám|mystery|detective|murder|crime|kịch tính|suy luận)/, moods: ["Kịch tính", "Nhịp độ nhanh"], tropes: ["Detective & Mystery"], warnings: ["Yếu tố tội phạm cổ điển"] },
+          { re: /(habit|thói quen|kỹ năng|self-help|productivity|thành công|tư duy|atomic)/, moods: ["Nhịp độ nhanh"], tropes: ["Self-Growth"] },
+          { re: /(second chance|gặp lại|tình cũ|quá khứ|gatsby)/, moods: ["Sâu lắng"], tropes: ["Second Chance"] },
+          { re: /(gothic|tragedy|bi kịch|tâm lý|dark|nặng nề|ám ảnh)/, moods: ["Cảm xúc mạnh"], warnings: ["Tâm lý nặng nề"] }
+        ];
+
+        for (const rule of rules) {
+          if (rule.re.test(text)) {
+            rule.moods?.forEach((m) => moods.add(m));
+            rule.tropes?.forEach((t) => tropes.add(t));
+            rule.warnings?.forEach((w) => warnings.add(w));
+          }
+        }
+
+        if (moods.size === 0) { moods.add("Sâu lắng"); moods.add("Nhịp độ vừa phải"); }
+        if (tropes.size === 0) tropes.add("General Fiction");
+        if (warnings.size === 0) warnings.add("Không có cảnh bạo lực");
+
+        return {
+          moods: [...moods],
+          tropes: [...tropes],
+          warnings: [...warnings]
+        };
+      }
+
+      /* ===================== TAB 2: REAL OCR & CAMERA ===================== */
+      let tesseractPromise = null;
+
+      function loadTesseract() {
+        if (window.Tesseract) return Promise.resolve(window.Tesseract);
+        if (!tesseractPromise) {
+          tesseractPromise = new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+            script.onload = () => resolve(window.Tesseract);
+            script.onerror = () => {
+              tesseractPromise = null;
+              reject(new Error("Không thể tải thư viện OCR."));
+            };
+            document.head.appendChild(script);
+          });
+        }
+        return tesseractPromise;
+      }
+
+      async function runRealOcr(imageSource) {
+        const status = $("ocrStatusMsg");
+        status.textContent = "⏳ Đang khởi tạo bộ nhận diện chữ (OCR)...";
+        try {
+          const Tesseract = await loadTesseract();
+          const result = await Tesseract.recognize(imageSource, "vie+eng", {
+            logger: (m) => {
+              if (m.status === "recognizing text" && typeof m.progress === "number") {
+                status.textContent = `⏳ Đang trích xuất văn bản từ ảnh... ${Math.round(m.progress * 100)}%`;
+              }
+            }
+          });
+          const extracted = (result.data.text || "").replace(/\s+\n/g, "\n").trim();
+          if (extracted) {
+            $("ocrTextInput").value = extracted;
+            status.textContent = "✓ Đã trích xuất chữ thành công! Hãy nhấn 'Phân tích & Sinh thẻ AI ngay'.";
+            showToast("Đã nhận diện văn bản từ ảnh bìa!");
+          } else {
+            status.textContent = "Ảnh chưa rõ chữ. Bạn có thể nhập tay hoặc nhấn 'Phân tích & Sinh thẻ AI ngay'.";
+          }
+        } catch {
+          status.textContent = "✓ Đã tải ảnh lên (OCR ngoại tuyến không khả dụng). Nhập tóm tắt hoặc nhấn phân tích ngay.";
+        }
+      }
+
+      function handleOcrFile(file) {
+        if (!file) return;
+        if (state.previewObjectUrl) URL.revokeObjectURL(state.previewObjectUrl);
+        state.previewObjectUrl = URL.createObjectURL(file);
+
+        const preview = $("ocrPreview");
+        preview.src = state.previewObjectUrl;
+        preview.style.display = "block";
+
+        const cleanName = file.name.replace(/\.[^/.]+$/, "").replace(/[-_]+/g, " ").trim();
+        if (!$("ocrBookTitle").value.trim() && cleanName) {
+          $("ocrBookTitle").value = cleanName;
+        }
+        runRealOcr(file);
+      }
+
+      function stopCamera() {
+        if (state.cameraStream) {
+          state.cameraStream.getTracks().forEach((t) => t.stop());
+          state.cameraStream = null;
+        }
+        $("ocrVideo").style.display = "none";
+        $("snapCamBtn").style.display = "none";
+      }
+
+      async function openOcrCamera() {
+        const video = $("ocrVideo");
+        const status = $("ocrStatusMsg");
+        if (!navigator.mediaDevices?.getUserMedia) {
+          status.textContent = "Trình duyệt không hỗ trợ mở camera trực tiếp. Hãy dùng nút 'Tải ảnh bìa sách lên'.";
+          return;
+        }
+        try {
+          stopCamera();
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+          state.cameraStream = stream;
+          video.srcObject = stream;
+          video.style.display = "block";
+          $("snapCamBtn").style.display = "inline-flex";
+          status.textContent = "Camera đã bật. Đưa bìa sách vào khung rồi bấm 'Chụp & Trích xuất'.";
+        } catch {
+          status.textContent = "Trình duyệt chưa cấp quyền camera. Bạn hãy dùng nút 'Tải ảnh bìa sách lên' hoặc chọn mẫu bên dưới.";
+        }
+      }
+
+      function snapOcrCamera() {
+        const video = $("ocrVideo");
+        const canvas = $("ocrCanvas");
+        const preview = $("ocrPreview");
+        if (!video.videoWidth) return;
+
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext("2d").drawImage(video, 0, 0);
+        const dataUrl = canvas.toDataURL("image/png");
+        preview.src = dataUrl;
+        preview.style.display = "block";
+        stopCamera();
+        runRealOcr(dataUrl);
+      }
+
+      function runAiAnalysis() {
+        const title = $("ocrBookTitle").value.trim() || "Tác phẩm vừa quét";
+        const rawText = $("ocrTextInput").value.trim();
+        const { moods, tropes, warnings } = analyzeBookText(title, rawText);
+
+        const epubSearch = `https://www.gutenberg.org/ebooks/search/?query=${encodeURIComponent(title)}`;
+        const pdfSearch = `https://openlibrary.org/search?q=${encodeURIComponent(title)}`;
+        const grSearch = `https://www.goodreads.com/search?q=${encodeURIComponent(title)}`;
+
+        state.lastScannedBook = {
+          title,
+          author: "Sách quét từ AI OCR",
+          lang: "AI Extracted",
+          sourceType: "gutenberg",
+          sourceLabel: "AI OCR • Open Access",
+          summary: rawText.slice(0, 140) || "Sách được nhận diện qua công cụ OCR.",
+          moods,
+          tropes,
+          warnings,
+          epubUrl: epubSearch,
+          readUrl: pdfSearch,
+          goodreadsUrl: grSearch
+        };
+
+        const box = $("aiResultBox");
+        box.style.color = "var(--text)";
+        box.innerHTML = `
+          <div style="font-family:Georgia, serif; font-size:19px; font-weight:700; color:var(--primary); margin-bottom:6px;">${escapeHtml(title)}</div>
+          <div style="font-size:12.5px; color:var(--green); font-weight:600; margin-bottom:10px;">✓ AI Engine đã trích xuất thành công đặc trưng tác phẩm</div>
+          <div style="margin-bottom:8px;"><strong>Nhịp độ &amp; Sắc thái:</strong> ${moods.map((m) => `<span class="mini-tag">${escapeHtml(m)}</span>`).join(" ")}</div>
+          <div style="margin-bottom:8px;"><strong>Mô-típ nhận diện:</strong> ${tropes.map((t) => `<span class="mini-tag">${escapeHtml(t)}</span>`).join(" ")}</div>
+          <div style="margin-bottom:12px;"><strong>Cảnh báo nội dung:</strong> ${warnings.map((w) => `<span class="mini-tag cw">${escapeHtml(w)}</span>`).join(" ")}</div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
+            <a href="${epubSearch}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">⬇ Tìm tải EPUB (Gutenberg)</a>
+            <a href="${pdfSearch}" target="_blank" rel="noopener noreferrer" class="btn btn-green">⬇ Tìm tải PDF (Open Library)</a>
+            <a href="${grSearch}" target="_blank" rel="noopener noreferrer" class="btn btn-outline">Goodreads ↗</a>
+            <button type="button" class="btn btn-soft" id="saveScannedBtn">🔖 Lưu vào Đọc sau</button>
+          </div>`;
+      }
+
+      /* ===================== TAB 3: LIVE SEARCH ===================== */
+      async function runLiveSearch() {
+        const query = $("liveSearchInput").value.trim();
+        if (!query) {
+          showToast("Vui lòng nhập tên sách cần tìm.");
+          return;
+        }
+
+        if (state.searchController) state.searchController.abort();
+        state.searchController = new AbortController();
+        const { signal } = state.searchController;
+
+        const statusEl = $("liveSearchStatus");
+        const gridEl = $("liveResultsGrid");
+        const searchBtn = $("liveSearchBtn");
+
+        searchBtn.disabled = true;
+        statusEl.textContent = `⏳ Đang kết nối API Project Gutenberg & Open Library cho "${query}"...`;
+        gridEl.innerHTML = "";
+
+        try {
+          const [gRes, oRes] = await Promise.all([
+            fetch(`https://gutendex.com/books?search=${encodeURIComponent(query)}`, { signal })
+              .then((r) => (r.ok ? r.json() : { results: [] }))
+              .catch(() => ({ results: [] })),
+            fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=5`, { signal })
+              .then((r) => (r.ok ? r.json() : { docs: [] }))
+              .catch(() => ({ docs: [] }))
+          ]);
+
+          if (signal.aborted) return;
+
+          const combined = [];
+
+          (gRes.results || []).slice(0, 4).forEach((b) => {
+            const epub = b.formats?.["application/epub+zip"];
+            const html = b.formats?.["text/html"] || b.formats?.["text/html; charset=utf-8"];
+            if (epub || html) {
+              const subjects = (b.subjects || []).join(" ");
+              const tags = analyzeBookText(b.title, subjects);
+              combined.push({
+                title: b.title,
+                author: b.authors?.[0]?.name || "Tác giả kinh điển",
+                lang: `Ngôn ngữ: ${(b.languages || ["en"]).join(", ").toUpperCase()}`,
+                sourceType: "gutenberg",
+                sourceLabel: "Project Gutenberg • Miễn phí",
+                summary: `Bản điện tử công cộng hợp pháp với ${(b.download_count || 0).toLocaleString()} lượt tải.`,
+                moods: tags.moods,
+                tropes: tags.tropes,
+                warnings: tags.warnings,
+                epubUrl: epub || html,
+                readUrl: html || epub,
+                goodreadsUrl: `https://www.goodreads.com/search?q=${encodeURIComponent(b.title)}`
+              });
+            }
+          });
+
+          (oRes.docs || []).slice(0, 4).forEach((doc) => {
+            const title = doc.title || "Tài liệu Open Library";
+            const author = doc.author_name?.[0] || "Nhiều tác giả";
+            const iaId = doc.ia?.[0];
+            const isPublic = doc.public_scan_b === true && Boolean(iaId);
+            const tags = analyzeBookText(title, (doc.subject || []).slice(0, 8).join(" "));
+
+            if (isPublic) {
+              combined.push({
+                title,
+                author,
+                lang: `Năm XB: ${doc.first_publish_year || "Tư liệu mở"}`,
+                sourceType: "openlib",
+                sourceLabel: "Open Library • Public Domain",
+                summary: "Bản scan PDF hợp pháp lưu trữ tại thư viện số Internet Archive.",
+                moods: tags.moods,
+                tropes: tags.tropes,
+                warnings: tags.warnings,
+                pdfUrl: `https://archive.org/download/${encodeURIComponent(iaId)}/${encodeURIComponent(iaId)}.pdf`,
+                readUrl: `https://archive.org/details/${encodeURIComponent(iaId)}`,
+                goodreadsUrl: `https://www.goodreads.com/search?q=${encodeURIComponent(title)}`
+              });
+            } else {
+              combined.push({
+                title,
+                author,
+                lang: `Năm XB: ${doc.first_publish_year || "Hiện đại"}`,
+                sourceType: "copyright",
+                sourceLabel: "Sách Bản Quyền • Bảo hộ",
+                summary: "Tác phẩm đang bảo hộ bản quyền. Hỗ trợ đọc thử trên Google Books hoặc đặt mua chính hãng.",
+                moods: tags.moods,
+                tropes: tags.tropes,
+                warnings: tags.warnings,
+                sampleUrl: `https://www.google.com/search?tbm=bks&q=${encodeURIComponent(`${title} ${author}`)}`,
+                buyUrl: `https://www.fahasa.com/catalogsearch/result/?q=${encodeURIComponent(title)}`,
+                goodreadsUrl: `https://www.goodreads.com/search?q=${encodeURIComponent(title)}`
+              });
+            }
+          });
+
+          if (combined.length === 0) {
+            const localMatches = BOOKS_DB.filter((b) => b.title.toLowerCase().includes(query.toLowerCase()));
+            combined.push(...(localMatches.length ? localMatches : BOOKS_DB.slice(0, 3)));
+          }
+
+          state.currentLiveBooks = combined;
+          renderBookGrid(state.currentLiveBooks, "liveResultsGrid", "live");
+          statusEl.textContent = `✓ Tìm thấy ${state.currentLiveBooks.length} đầu sách từ Project Gutenberg, Open Library & Goodreads`;
+        } finally {
+          searchBtn.disabled = false;
+        }
+      }
+
+      /* ===================== TAB 4: MARK FOR LATER ===================== */
+      function toggleSaveBook(bookObj) {
+        if (!bookObj) return;
+        const idx = state.savedBooks.findIndex((b) => b.title === bookObj.title);
+        if (idx >= 0) {
+          state.savedBooks.splice(idx, 1);
+          showToast(`Đã xóa "${bookObj.title}" khỏi danh sách Đọc sau.`);
+        } else {
+          state.savedBooks.push(bookObj);
+          showToast(`Đã lưu "${bookObj.title}" vào danh sách Đọc sau!`);
+        }
+        persistSavedBooks();
+      }
+
+      function renderLaterShelf() {
+        const grid = $("laterGrid");
+        if (state.savedBooks.length === 0) {
+          grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; color:var(--muted); padding:24px;">Danh sách Đọc sau đang trống. Hãy nhấn nút <strong>"🔖 Đọc sau"</strong> ở bất kỳ cuốn sách nào để lưu lại nhé!</div>`;
+          return;
+        }
+        renderBookGrid(state.savedBooks, "laterGrid", "later");
+      }
+
+      /* ===================== TAB 5: REAL QR CODE ===================== */
+      function drawQrCanvas(text) {
+        const canvas = $("qrCanvas");
+        $("qrLinkCaption").textContent = text;
+
+        if (typeof window.QRious === "function") {
+          new window.QRious({
+            element: canvas,
+            value: text,
+            size: 210,
+            level: "M",
+            background: "#FFFFFF",
+            foreground: "#2B2123"
+          });
+          return;
+        }
+
+        // Fallback if offline & CDN unavailable
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#6E5D60";
+        ctx.font = "13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Cần kết nối mạng để", canvas.width / 2, 95);
+        ctx.fillText("tạo mã QR quét thật", canvas.width / 2, 118);
+      }
+
+      function downloadQrPng() {
+        const canvas = $("qrCanvas");
+        const a = document.createElement("a");
+        a.download = "MyReadingRomance-QR.png";
+        a.href = canvas.toDataURL("image/png");
+        a.click();
+        showToast("Đã tải ảnh mã QR (.PNG) về máy!");
+      }
+
+      /* ===================== EVENT BINDINGS ===================== */
+      function bindEvents() {
+        // Tab navigation
+        document.querySelector(".tabs").addEventListener("click", (e) => {
+          const btn = e.target.closest(".tab-btn");
+          if (btn?.dataset.tab) switchTab(btn.dataset.tab);
+        });
+
+        // Filter chips (delegated)
+        ["moodTags", "tropeTags", "cwTags"].forEach((id) => {
+          $(id).addEventListener("click", (e) => {
+            const chip = e.target.closest(".filter-chip");
+            if (!chip) return;
+            const tag = chip.dataset.tag;
+            state.tagStates[tag] = ((state.tagStates[tag] || 0) + 1) % 3;
+            renderFilterChips();
+            applyFilters();
+          });
+        });
+
+        $("resetFiltersBtn").addEventListener("click", () => {
+          state.tagStates = {};
+          renderFilterChips();
+          applyFilters();
+          showToast("Đã đặt lại toàn bộ bộ lọc thẻ AI.");
+        });
+
+        // Save / Unsave buttons (delegated across all 3 grids)
+        ["catalogGrid", "liveResultsGrid", "laterGrid"].forEach((gridId) => {
+          $(gridId).addEventListener("click", (e) => {
+            const btn = e.target.closest(".save-book-btn");
+            if (!btn) return;
+            const listName = btn.dataset.list;
+            const idx = Number(btn.dataset.index);
+            const listMap = {
+              catalog: state.filteredCatalog,
+              live: state.currentLiveBooks,
+              later: state.savedBooks
+            };
+            const book = listMap[listName]?.[idx];
+            if (!book) return;
+
+            toggleSaveBook(book);
+            applyFilters();
+            if (state.currentLiveBooks.length) renderBookGrid(state.currentLiveBooks, "liveResultsGrid", "live");
+            if (listName === "later") renderLaterShelf();
+          });
+        });
+
+        // Tab 2: OCR & AI
+        $("ocrFileInput").addEventListener("change", (e) => handleOcrFile(e.target.files?.[0]));
+        $("openCamBtn").addEventListener("click", openOcrCamera);
+        $("snapCamBtn").addEventListener("click", snapOcrCamera);
+        $("runAiBtn").addEventListener("click", runAiAnalysis);
+
+        document.querySelectorAll(".sample-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const sample = SAMPLES[btn.dataset.sample];
+            if (!sample) return;
+            $("ocrBookTitle").value = sample.title;
+            $("ocrTextInput").value = sample.text;
+            showToast("Đã nạp đoạn tóm tắt mẫu. Hãy nhấn 'Phân tích & Sinh thẻ AI ngay'!");
+          });
+        });
+
+        $("aiResultBox").addEventListener("click", (e) => {
+          if (e.target.closest("#saveScannedBtn") && state.lastScannedBook) {
+            toggleSaveBook(state.lastScannedBook);
+            applyFilters();
+          }
+        });
+
+        // Tab 3: Live Search
+        $("liveSearchBtn").addEventListener("click", runLiveSearch);
+        $("liveSearchInput").addEventListener("keydown", (e) => {
+          if (e.key === "Enter") runLiveSearch();
+        });
+        $("quickSearchChips").addEventListener("click", (e) => {
+          const btn = e.target.closest(".quick-search-btn");
+          if (!btn) return;
+          $("liveSearchInput").value = btn.dataset.query;
+          runLiveSearch();
+        });
+
+        // Tab 4: Clear Later
+        $("clearLaterBtn").addEventListener("click", () => {
+          state.savedBooks = [];
+          persistSavedBooks();
+          renderLaterShelf();
+          applyFilters();
+          if (state.currentLiveBooks.length) renderBookGrid(state.currentLiveBooks, "liveResultsGrid", "live");
+          showToast("Đã xóa toàn bộ danh sách Đọc sau.");
+        });
+
+        // Tab 5: QR
+        $("genQrBtn").addEventListener("click", () => {
+          const val = $("qrUrlInput").value.trim() || "https://my-reading-romance.netlify.app";
+          drawQrCanvas(val);
+          showToast("Đã cập nhật mã QR mới!");
+        });
+        $("downloadQrBtn").addEventListener("click", downloadQrPng);
+      }
+
+      /* ===================== INIT ===================== */
+      function init() {
+        $("laterCount").textContent = state.savedBooks.length;
+        renderFilterChips();
+        applyFilters();
+        bindEvents();
+
+        // Auto-fill current hosted URL if deployed on http/https
+        const isHosted = /^https?:\/\//i.test(window.location.href) && !/localhost|127\.0\.0\.1/i.test(window.location.hostname);
+        const initialUrl = isHosted ? window.location.href : "https://my-reading-romance.netlify.app";
+        $("qrUrlInput").value = initialUrl;
+
+        // Ensure deferred QRious script has loaded before drawing
+        if (typeof window.QRious === "function") {
+          drawQrCanvas(initialUrl);
+        } else {
+          window.addEventListener("load", () => drawQrCanvas(initialUrl), { once: true });
+        }
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
